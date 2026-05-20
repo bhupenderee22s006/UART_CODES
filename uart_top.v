@@ -1,58 +1,18 @@
-`include "baud_rate_generator.v"
+`include "baud_rate_genrator.v"
 `include "uart_sender.v"
+
 `include "uart_rx.v"
+module uart_top (input rst,input [7:0] data_in,input wr_en,clk,input rdy_clr,output rdy,busy,output [7:0] data_out);
 
-module uart_top(
+wire rx_clk_en; //collecting output of baud rate generator rx_enb signal
+wire tx_clk_en; //connectiong output of baud rate generator tx_enb signal
 
-    input clk,
-    input rst,
-    input wr_en,
-    input rdy_clr,
-    input [7:0] data_in,
+wire tx_temp; //connecting the output of tx module
 
-    output rdy,
-    output busy,
-    output [7:0] data_out
-);
+baud_rate_genrator bg(clk,rst,tx_clk_en,rx_clk_en);
 
-// Baud enable signals
-wire rx_clk_en;
-wire tx_clk_en;
+uart_sender us(clk,wr_en,tx_clk_en,rst,data_in,tx_temp,busy);
 
-// Serial TX line
-wire tx_temp;
-
-
-// Baud Rate Generator
-baud_rate_generator bg(
-    .clk(clk),
-    .rst(rst),
-    .tx_clk_en(tx_clk_en),
-    .rx_clk_en(rx_clk_en)
-);
-
-
-// UART Transmitter
-uart_sender ut(
-    .clk(clk),
-    .wr_en(wr_en),
-    .clken(tx_clk_en),
-    .rst(rst),
-    .data_in(data_in),
-    .tx(tx_temp),
-    .busy(busy)
-);
-
-
-// UART Receiver
-uart_receiver ur(
-    .clk(clk),
-    .rst(rst),
-    .rx(tx_temp),
-    .rdy_clr(rdy_clr),
-    .clken(rx_clk_en),
-    .rdy(rdy),
-    .data_out(data_out)
-);
+uart_reciever ur(clk,rst,tx_temp,rdy_clr,rx_clk_en,rdy,data_out);
 
 endmodule
